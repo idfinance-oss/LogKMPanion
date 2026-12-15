@@ -37,6 +37,7 @@ fun addToLogKMPanion(type: LogType, tag: String, message: String) {
 internal fun handleRequest(
     sessionId: String,
     uuid: String,
+    displayId: String,
     url: String,
     method: String,
     headers: List<String>,
@@ -52,7 +53,7 @@ internal fun handleRequest(
             this.cookies = cookies.toRealmList()
             this.body = body
         }
-        useCase(uuid, sessionId, request)
+        useCase(uuid, displayId, sessionId, request)
     }
 }
 

@@ -9,6 +9,7 @@ import io.realm.kotlin.types.annotations.PrimaryKey
 internal class NetworkRequest : RealmObject {
     @PrimaryKey
     var _id: String = ""
+    var displayId: String = ""
     var sessionId: String = ""
     var request: Request? = null
     var response: Response? = null

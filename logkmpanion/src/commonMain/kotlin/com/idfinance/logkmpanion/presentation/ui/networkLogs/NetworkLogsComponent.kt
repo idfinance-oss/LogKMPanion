@@ -4,6 +4,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.idfinance.logkmpanion.presentation.ui.ModalComponent
 import com.idfinance.logkmpanion.data.model.GroupedNetworkLogs
+import kotlinx.coroutines.flow.StateFlow
 
 internal interface NetworkLogsComponent {
     /**
@@ -13,12 +14,16 @@ internal interface NetworkLogsComponent {
 
     val modal: Value<ChildSlot<*, ModalComponent>>
 
+    val requestIdQuery: StateFlow<String>
+
     /**
      *
      */
     fun clearLogs()
 
     fun openRequestDetails(id: String)
+
+    fun filterByRequestId(query: String)
 
     data class Model(val logs: List<GroupedNetworkLogs> = emptyList())
 }

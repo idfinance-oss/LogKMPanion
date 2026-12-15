@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.idfinance.logkmpanion.presentation.ui.RequestIdSearchField
 import com.idfinance.logkmpanion.presentation.ui.networkLogs.details.NetworkLogDetailsComponent
 import com.idfinance.logkmpanion.presentation.ui.networkLogs.details.NetworkLogDetailsView
 
@@ -39,6 +41,7 @@ import com.idfinance.logkmpanion.presentation.ui.networkLogs.details.NetworkLogD
 internal fun NetworkLogsView(component: NetworkLogsComponent) {
     val model by component.model.subscribeAsState()
     val modal by component.modal.subscribeAsState()
+    val requestIdQuery by component.requestIdQuery.collectAsState()
     val listState = rememberLazyListState()
     val bottomSheetState = rememberModalBottomSheetState(true)
 
@@ -46,8 +49,11 @@ internal fun NetworkLogsView(component: NetworkLogsComponent) {
         listState.animateScrollToItem(maxOf(model.logs.size - 1, 0))
     }
 
-    Scaffold(floatingActionButton = { FloatingActionButtons(component) }) {
-        LazyColumn(state = listState) {
+    Scaffold(
+        topBar = { RequestIdSearchField(requestIdQuery, component::filterByRequestId) },
+        floatingActionButton = { FloatingActionButtons(component) },
+    ) { padding ->
+        LazyColumn(state = listState, modifier = Modifier.padding(padding)) {
             model.logs.forEach { groupedLogs ->
                 item {
                     Text(
@@ -64,6 +70,15 @@ internal fun NetworkLogsView(component: NetworkLogsComponent) {
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val requestId = it.displayId
+                            Text(
+                                requestId,
+                                modifier = Modifier
+                                    .clickable { component.filterByRequestId(requestId) }
+                                    .padding(end = 8.dp),
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontSize = TextUnit(12F, TextUnitType.Sp),
+                            )
                             Text(
                                 it.request?.method.orEmpty(),
                                 color = MaterialTheme.colorScheme.primary,

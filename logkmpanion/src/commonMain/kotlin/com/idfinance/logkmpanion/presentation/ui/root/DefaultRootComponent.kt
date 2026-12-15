@@ -8,6 +8,7 @@ import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.value.Value
 import com.idfinance.logkmpanion.ServiceLocator
 import com.idfinance.logkmpanion.presentation.extensions.disposableScope
+import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
 import com.idfinance.logkmpanion.presentation.ui.allLogs.LogSharer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.Serializable
@@ -22,6 +23,8 @@ internal class DefaultRootComponent(
 
     private val navigation = StackNavigation<Config>()
 
+    private val requestIdFilter = RequestIdFilter()
+
     private val stack = childStack(
         source = navigation,
         serializer = Config.serializer(),
@@ -29,12 +32,12 @@ internal class DefaultRootComponent(
         childFactory = { config, context ->
             when (config) {
                 Config.AllLogs -> {
-                    val component = ServiceLocator.getAllLogsComponent(context, logSharer)
+                    val component = ServiceLocator.getAllLogsComponent(context, logSharer, requestIdFilter)
                     RootComponent.Child.AllLogs(component)
                 }
 
                 Config.NetworkLogs -> {
-                    val component = ServiceLocator.getNetworkLogsComponent(context)
+                    val component = ServiceLocator.getNetworkLogsComponent(context, requestIdFilter)
                     RootComponent.Child.NetworkLogs(component)
                 }
 
@@ -43,7 +46,7 @@ internal class DefaultRootComponent(
                     if (component != null) {
                         RootComponent.Child.Environment(component)
                     } else {
-                        val fallback = ServiceLocator.getAllLogsComponent(context, logSharer)
+                        val fallback = ServiceLocator.getAllLogsComponent(context, logSharer, requestIdFilter)
                         RootComponent.Child.AllLogs(fallback)
                     }
                 }

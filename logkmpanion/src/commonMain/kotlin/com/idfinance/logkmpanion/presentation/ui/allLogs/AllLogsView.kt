@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,6 +38,7 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.idfinance.logkmpanion.data.model.Log
 import com.idfinance.logkmpanion.domain.LogType
 import com.idfinance.logkmpanion.domain.addToLogKMPanion
+import com.idfinance.logkmpanion.presentation.ui.RequestIdSearchField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -47,23 +49,29 @@ import kotlin.time.Instant
 @Composable
 internal fun AllLogsView(component: AllLogsComponent) {
     val model by component.model.subscribeAsState()
+    val requestIdQuery by component.requestIdQuery.collectAsState()
     val state = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
-    LaunchedEffect(model.logs.size) {
-        state.animateScrollToItem(maxOf(model.logs.size - 1, 0))
+    LaunchedEffect(model.visibleLogs.size) {
+        state.animateScrollToItem(maxOf(model.visibleLogs.size - 1, 0))
     }
     Scaffold(
+        topBar = { RequestIdSearchField(requestIdQuery, component::filterByRequestId) },
         floatingActionButton = { FloatingActionButtons(component, snackbarHostState) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) {
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            itemsIndexed(model.logs) { index, it ->
+    ) { padding ->
+        LazyColumn(
+            state = state,
+            modifier = Modifier.padding(padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(model.visibleLogs) { index, it ->
                 Text(
                     getAttributedLog(it),
                     color = if (it.isError) MaterialTheme.colorScheme.error else LocalContentColor.current,
                     fontSize = TextUnit(12F, TextUnitType.Sp),
                 )
-                if (index < model.logs.lastIndex) {
+                if (index < model.visibleLogs.lastIndex) {
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp,

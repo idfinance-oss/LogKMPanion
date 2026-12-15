@@ -10,11 +10,15 @@ import com.idfinance.logkmpanion.domain.addToLogKMPanion
 import com.idfinance.logkmpanion.domain.usecase.ClearLogsUseCase
 import com.idfinance.logkmpanion.domain.usecase.GetAllLogsFlowUseCase
 import com.idfinance.logkmpanion.presentation.extensions.disposableScope
+import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
+import com.idfinance.logkmpanion.presentation.ui.filterByRequestId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -23,21 +27,26 @@ internal class DefaultAllLogsComponent(
     getAllLogsFlowUseCase: GetAllLogsFlowUseCase,
     private val clearLogsUseCase: ClearLogsUseCase,
     private val logSharer: LogSharer,
+    private val requestIdFilter: RequestIdFilter,
 ) : AllLogsComponent,
     ComponentContext by context,
     CoroutineScope by context.disposableScope() {
 
     private val _model = MutableValue(AllLogsComponent.Model())
     override val model: Value<AllLogsComponent.Model> = _model
+    override val requestIdQuery: StateFlow<String> = requestIdFilter.query
 
     init {
         val logsFlow = getAllLogsFlowUseCase()
         var logsFlowJob: Job? = null
         lifecycle.doOnStart {
             logsFlowJob = launch {
-                logsFlow.collectLatest {
-                    _model.value = _model.value.copy(logs = it.list)
-                }
+                logsFlow.combine(requestIdFilter.query) { logs, query ->
+                    AllLogsComponent.Model(
+                        logs = logs.list,
+                        visibleLogs = logs.list.filterByRequestId(query) { it.message },
+                    )
+                }.collectLatest { _model.value = it }
             }
         }
         lifecycle.doOnStop {
@@ -47,6 +56,10 @@ internal class DefaultAllLogsComponent(
 
     override fun clearLogs() {
         launch { clearLogsUseCase() }
+    }
+
+    override fun filterByRequestId(query: String) {
+        requestIdFilter.set(query)
     }
 
     override fun shareFullLog() {

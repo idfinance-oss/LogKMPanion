@@ -58,6 +58,34 @@ fun addToLogKMPanion(type: LogType, tag: String, message: String)
     fun logKMPanionNetworkPlugin(sessionId: String = uuid4().toString()) //sessionId argument should be passed in case you have multiple http clients
     ```
 
+## Request ID
+
+Every network entry shows a request ID. Tap it, or type or paste it into the search field, to filter
+Network logs and All logs by it. All logs keeps the lines whose text contains the ID, so print it in
+your own logs to match them.
+
+The plugin generates a short ID unless the request already carries one under
+`LogKMPanionRequestIdKey`. To use your own (a counter, say), set it in `onRequest` of your own plugin
+and read it back when you log the call:
+
+```Kotlin
+val requestIdPlugin = createClientPlugin("RequestId") {
+    var counter = 0
+    onRequest { request, _ -> request.attributes.put(LogKMPanionRequestIdKey, "${++counter}") }
+}
+
+HttpClient {
+    install(requestIdPlugin)
+    install(logKMPanionNetworkPlugin())
+}
+
+// in your logger
+val id = request.attributes.getOrNull(LogKMPanionRequestIdKey)
+```
+
+`logkmpanion-no-impl` declares the same key and never sets it, so in release builds a request
+carries an ID only if the app puts one.
+
 ## Environment switcher
 
 The panel can also switch the app between backend environments. The library knows nothing about

@@ -82,7 +82,7 @@ internal suspend fun OutgoingContent.observe(log: ByteWriteChannel): OutgoingCon
 
 @OptIn(DelicateCoroutinesApi::class)
 @Suppress("DEPRECATION")
-internal suspend fun logRequest(sessionId: String, request: HttpRequestBuilder) {
+internal suspend fun logRequest(sessionId: String, displayId: String, request: HttpRequestBuilder) {
     val content = request.body as OutgoingContent
 
     val url = request.url.toString()
@@ -102,12 +102,12 @@ internal suspend fun logRequest(sessionId: String, request: HttpRequestBuilder) 
             val text = channel.tryReadText(charset) ?: "[request body omitted]"
             bodyLog.appendLine(text)
         }.invokeOnCompletion {
-            handleRequest(sessionId, requestId, url, method, headers, cookies, bodyLog.toString())
+            handleRequest(sessionId, requestId, displayId, url, method, headers, cookies, bodyLog.toString())
         }
 
         content.observe(channel)
     } else {
-        handleRequest(sessionId, requestId, url, method, headers, cookies, "[request body omitted]")
+        handleRequest(sessionId, requestId, displayId, url, method, headers, cookies, "[request body omitted]")
     }
 }
 

@@ -12,25 +12,33 @@ import com.arkivanov.essenty.lifecycle.doOnStart
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.idfinance.logkmpanion.presentation.ui.ModalComponent
 import com.idfinance.logkmpanion.ServiceLocator
+import com.idfinance.logkmpanion.data.model.GroupedNetworkLogs
 import com.idfinance.logkmpanion.domain.usecase.ClearNetworkLogsUseCase
 import com.idfinance.logkmpanion.domain.usecase.GetNetworkLogsFlowUseCase
 import com.idfinance.logkmpanion.presentation.extensions.disposableScope
+import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
+import com.idfinance.logkmpanion.presentation.ui.filterByRequestId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 internal class DefaultNetworkLogsComponent(
     context: ComponentContext,
     getNetworkLogsFlowUseCase: GetNetworkLogsFlowUseCase,
-    private val clearLogsUseCase: ClearNetworkLogsUseCase
+    private val clearLogsUseCase: ClearNetworkLogsUseCase,
+    private val requestIdFilter: RequestIdFilter,
 ) : NetworkLogsComponent,
     ComponentContext by context,
     CoroutineScope by context.disposableScope() {
 
     private val _model = MutableValue(NetworkLogsComponent.Model())
     override val model: Value<NetworkLogsComponent.Model> = _model
+
+    override val requestIdQuery: StateFlow<String> = requestIdFilter.query
 
     private val modalNavigation = SlotNavigation<NetworkLogDetailsConfig>()
 
@@ -39,7 +47,15 @@ internal class DefaultNetworkLogsComponent(
         serializer = NetworkLogDetailsConfig.serializer(),
         handleBackButton = true
     ) { config, context ->
-        ServiceLocator.getNetworkLogDetailsComponent(config.id, context, modalNavigation::dismiss)
+        ServiceLocator.getNetworkLogDetailsComponent(
+            id = config.id,
+            context = context,
+            onDismiss = modalNavigation::dismiss,
+            onFilterByRequestId = { requestId ->
+                modalNavigation.dismiss()
+                filterByRequestId(requestId)
+            },
+        )
     }
 
     init {
@@ -47,9 +63,8 @@ internal class DefaultNetworkLogsComponent(
         var logsFlowJob: Job? = null
         lifecycle.doOnStart {
             logsFlowJob = launch {
-                logsFlow.collectLatest {
-                    _model.value = _model.value.copy(logs = it)
-                }
+                logsFlow.combine(requestIdFilter.query) { groups, query -> groups.matching(query) }
+                    .collectLatest { _model.value = _model.value.copy(logs = it) }
             }
         }
         lifecycle.doOnStop {
@@ -63,6 +78,18 @@ internal class DefaultNetworkLogsComponent(
 
     override fun openRequestDetails(id: String) {
         modalNavigation.activate(NetworkLogDetailsConfig(id))
+    }
+
+    override fun filterByRequestId(query: String) {
+        requestIdFilter.set(query)
+    }
+
+    private fun List<GroupedNetworkLogs>.matching(query: String): List<GroupedNetworkLogs> {
+        if (query.isBlank()) return this
+        return mapNotNull { group ->
+            val logs = group.logs.filterByRequestId(query) { it.displayId }
+            if (logs.isEmpty()) null else GroupedNetworkLogs(group.sessionStartTime, logs)
+        }
     }
 
     @Serializable

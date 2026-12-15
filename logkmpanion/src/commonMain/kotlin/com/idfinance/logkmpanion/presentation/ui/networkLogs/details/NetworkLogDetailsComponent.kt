@@ -6,7 +6,10 @@ import com.idfinance.logkmpanion.presentation.ui.ModalComponent
 internal interface NetworkLogDetailsComponent : ModalComponent {
     val model: Value<Model>
 
+    fun filterByRequestId()
+
     data class Model(
+        val requestId: String = "",
         val method: String = "",
         val url: String = "",
         val statusCode: Int? = null,

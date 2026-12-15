@@ -7,7 +7,7 @@ internal class SaveRequestUseCase(
     private val repository: LogRepository
 ) {
 
-    suspend operator fun invoke(uuid: String, sessionId: String, params: Request) {
-        repository.saveRequest(uuid, sessionId, params)
+    suspend operator fun invoke(uuid: String, displayId: String, sessionId: String, params: Request) {
+        repository.saveRequest(uuid, displayId, sessionId, params)
     }
 }

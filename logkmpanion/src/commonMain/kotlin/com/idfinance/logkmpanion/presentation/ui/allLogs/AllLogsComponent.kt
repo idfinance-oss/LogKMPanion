@@ -2,14 +2,20 @@ package com.idfinance.logkmpanion.presentation.ui.allLogs
 
 import com.arkivanov.decompose.value.Value
 import com.idfinance.logkmpanion.data.model.Log
+import kotlinx.coroutines.flow.StateFlow
 
 internal interface AllLogsComponent {
     val model: Value<Model>
+    val requestIdQuery: StateFlow<String>
 
     fun clearLogs()
     fun shareFullLog()
+    fun filterByRequestId(query: String)
 
-    data class Model(val logs: List<Log> = emptyList()) {
+    data class Model(
+        val logs: List<Log> = emptyList(),
+        val visibleLogs: List<Log> = emptyList(),
+    ) {
         internal val full: String
             get() = logs.joinToString("\n") { "[${it.tag}] ${it.message}" }
         val clipboardPayload: ClipboardPayload

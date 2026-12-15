@@ -1,5 +1,6 @@
 package com.idfinance.logkmpanion.presentation.ui.networkLogs.details
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -21,7 +22,14 @@ internal fun NetworkLogDetailsView(component: NetworkLogDetailsComponent) {
         modifier = Modifier.padding(bottom = 20.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Row {
+        Row(modifier = Modifier.clickable(onClick = component::filterByRequestId)) {
+            Text(
+                "Request ID: ",
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(model.requestId)
+        }
+        Row(modifier = Modifier.padding(top = 20.dp)) {
             Text(
                 "Method: ",
                 color = MaterialTheme.colorScheme.primary
