@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.idfinance.logkmpanion.data.model.shownId
 import com.idfinance.logkmpanion.presentation.ui.RequestIdSearchField
 import com.idfinance.logkmpanion.presentation.ui.networkLogs.details.NetworkLogDetailsComponent
 import com.idfinance.logkmpanion.presentation.ui.networkLogs.details.NetworkLogDetailsView
@@ -50,6 +52,7 @@ internal fun NetworkLogsView(component: NetworkLogsComponent) {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = { RequestIdSearchField(requestIdQuery, component::filterByRequestId) },
         floatingActionButton = { FloatingActionButtons(component) },
     ) { padding ->
@@ -70,7 +73,7 @@ internal fun NetworkLogsView(component: NetworkLogsComponent) {
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val requestId = it.displayId
+                            val requestId = it.shownId
                             Text(
                                 requestId,
                                 modifier = Modifier

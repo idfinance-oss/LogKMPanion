@@ -2,6 +2,7 @@ package com.idfinance.logkmpanion.presentation.ui.allLogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -56,6 +57,7 @@ internal fun AllLogsView(component: AllLogsComponent) {
         state.animateScrollToItem(maxOf(model.visibleLogs.size - 1, 0))
     }
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = { RequestIdSearchField(requestIdQuery, component::filterByRequestId) },
         floatingActionButton = { FloatingActionButtons(component, snackbarHostState) },
         snackbarHost = { SnackbarHost(snackbarHostState) },

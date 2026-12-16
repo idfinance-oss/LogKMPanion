@@ -1,6 +1,7 @@
 package com.idfinance.logkmpanion.data.network
 
 import com.benasher44.uuid.uuid4
+import com.idfinance.logkmpanion.data.model.toShortRequestId
 import com.idfinance.logkmpanion.domain.handleError
 import com.idfinance.logkmpanion.domain.handleResponse
 import io.ktor.client.plugins.api.createClientPlugin
@@ -24,8 +25,6 @@ val LogKMPanionRequestIdKey: AttributeKey<String> = AttributeKey("LogKMPanionReq
 internal val requestIdKey = AttributeKey<String>("RequestID")
 internal val requestStartKey = AttributeKey<Long>("RequestStart")
 
-private const val GENERATED_DISPLAY_ID_LENGTH = 8
-
 private fun getRequestId() = uuid4().toString()
 
 fun logKMPanionNetworkPlugin(sessionId: String = uuid4().toString()) =
@@ -33,7 +32,7 @@ fun logKMPanionNetworkPlugin(sessionId: String = uuid4().toString()) =
         client.sendPipeline.intercept(HttpSendPipeline.Monitoring) {
             val requestId = getRequestId()
             val displayId = context.attributes.computeIfAbsent(LogKMPanionRequestIdKey) {
-                requestId.take(GENERATED_DISPLAY_ID_LENGTH)
+                requestId.toShortRequestId()
             }
             context.attributes.put(requestIdKey, requestId)
             context.attributes.put(requestStartKey, getTimeMillis())

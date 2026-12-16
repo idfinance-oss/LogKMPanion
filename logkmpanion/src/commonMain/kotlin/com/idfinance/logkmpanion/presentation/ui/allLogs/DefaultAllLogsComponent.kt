@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -46,7 +47,8 @@ internal class DefaultAllLogsComponent(
                         logs = logs.list,
                         visibleLogs = logs.list.filterByRequestId(query) { it.message },
                     )
-                }.collectLatest { _model.value = it }
+                }.flowOn(Dispatchers.Default)
+                    .collectLatest { _model.value = it }
             }
         }
         lifecycle.doOnStop {

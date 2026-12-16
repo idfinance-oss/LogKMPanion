@@ -17,6 +17,14 @@ internal class NetworkRequest : RealmObject {
     var error: String? = null
 }
 
+private const val SHORT_REQUEST_ID_LENGTH = 8
+
+internal fun String.toShortRequestId(): String = take(SHORT_REQUEST_ID_LENGTH)
+
+/** Records saved before the request ID was introduced have no [NetworkRequest.displayId]. */
+internal val NetworkRequest.shownId: String
+    get() = displayId.ifEmpty { _id.toShortRequestId() }
+
 internal class Request : EmbeddedRealmObject {
     var url: String = ""
     var method: String = ""

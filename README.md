@@ -65,13 +65,18 @@ Network logs and All logs by it. All logs keeps the lines whose text contains th
 your own logs to match them.
 
 The plugin generates a short ID unless the request already carries one under
-`LogKMPanionRequestIdKey`. To use your own (a counter, say), set it in `onRequest` of your own plugin
-and read it back when you log the call:
+`LogKMPanionRequestIdKey`. The generated ID is set in the send pipeline, so plugins installed earlier
+(Ktor `Logging`, for one) run before it exists. To print the ID in your own logs, set it in `onRequest`
+of your own plugin and read it back when you log the call.
+
+The filter matches any part of the text, so use a random ID and not a counter: `1` would also match
+`10` and `21`.
 
 ```Kotlin
 val requestIdPlugin = createClientPlugin("RequestId") {
-    var counter = 0
-    onRequest { request, _ -> request.attributes.put(LogKMPanionRequestIdKey, "${++counter}") }
+    onRequest { request, _ ->
+        request.attributes.put(LogKMPanionRequestIdKey, uuid4().toString().take(8))
+    }
 }
 
 HttpClient {
@@ -79,7 +84,7 @@ HttpClient {
     install(logKMPanionNetworkPlugin())
 }
 
-// in your logger
+// in your own plugin, where the request is available
 val id = request.attributes.getOrNull(LogKMPanionRequestIdKey)
 ```
 
