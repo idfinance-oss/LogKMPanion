@@ -9,6 +9,7 @@ import com.arkivanov.decompose.value.Value
 import com.idfinance.logkmpanion.ServiceLocator
 import com.idfinance.logkmpanion.presentation.extensions.disposableScope
 import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
+import com.idfinance.logkmpanion.presentation.ui.allLogs.LogLevelFilter
 import com.idfinance.logkmpanion.presentation.ui.allLogs.LogSharer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.Serializable
@@ -24,6 +25,7 @@ internal class DefaultRootComponent(
     private val navigation = StackNavigation<Config>()
 
     private val requestIdFilter = RequestIdFilter()
+    private val logLevelFilter = LogLevelFilter()
 
     private val stack = childStack(
         source = navigation,
@@ -32,7 +34,12 @@ internal class DefaultRootComponent(
         childFactory = { config, context ->
             when (config) {
                 Config.AllLogs -> {
-                    val component = ServiceLocator.getAllLogsComponent(context, logSharer, requestIdFilter)
+                    val component = ServiceLocator.getAllLogsComponent(
+                        context,
+                        logSharer,
+                        requestIdFilter,
+                        logLevelFilter,
+                    )
                     RootComponent.Child.AllLogs(component)
                 }
 
@@ -46,7 +53,12 @@ internal class DefaultRootComponent(
                     if (component != null) {
                         RootComponent.Child.Environment(component)
                     } else {
-                        val fallback = ServiceLocator.getAllLogsComponent(context, logSharer, requestIdFilter)
+                        val fallback = ServiceLocator.getAllLogsComponent(
+                            context,
+                            logSharer,
+                            requestIdFilter,
+                            logLevelFilter,
+                        )
                         RootComponent.Child.AllLogs(fallback)
                     }
                 }

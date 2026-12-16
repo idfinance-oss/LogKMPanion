@@ -19,6 +19,7 @@ private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
     throwable.printStackTrace()
 }
 
+/** Saves a log line. [type] is the level shown on the All logs screen, which can be filtered by it. */
 @OptIn(ExperimentalTime::class)
 fun addToLogKMPanion(type: LogType, tag: String, message: String) {
     val useCase = ServiceLocator.saveLogUseCase
@@ -84,7 +85,14 @@ internal fun handleError(requestId: String, message: String?) {
     }
 }
 
+/** Level of a log line, from the least to the most severe. */
 enum class LogType {
+    /** Treated as [DEBUG]. Kept so that existing callers still compile. */
+    @Deprecated("Pass the real level of the line", ReplaceWith("LogType.DEBUG"))
     DEFAULT,
+    VERBOSE,
+    DEBUG,
+    INFO,
+    WARN,
     ERROR,
 }

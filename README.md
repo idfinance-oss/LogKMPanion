@@ -31,6 +31,9 @@ implementation("io.github.idfinance-oss:logkmpanion:$version")
 fun addToLogKMPanion(type: LogType, tag: String, message: String)
 ```
 
+`type` is the level of the line: `VERBOSE`, `DEBUG`, `INFO`, `WARN` or `ERROR`. All logs shows it and
+can hide the lines below a chosen level. `DEFAULT` is deprecated and means `DEBUG`.
+
 3) To open log view:
 
 - In Android:

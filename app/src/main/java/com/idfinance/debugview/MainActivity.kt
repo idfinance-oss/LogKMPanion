@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Column {
                 Button(onClick = {
-                    repeat(100) { addToLogKMPanion(LogType.DEFAULT, "TAG", "message$it") }
+                    repeat(100) { addToLogKMPanion(LogType.entries[it % LogType.entries.size], "TAG", "message$it") }
                     openLogKMPanion(applicationContext)
                 }) {
                     Text("Open debug view")

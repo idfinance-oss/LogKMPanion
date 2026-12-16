@@ -19,6 +19,7 @@ import com.idfinance.logkmpanion.domain.usecase.SaveRequestUseCase
 import com.idfinance.logkmpanion.domain.usecase.SaveResponseUseCase
 import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
 import com.idfinance.logkmpanion.presentation.ui.allLogs.DefaultAllLogsComponent
+import com.idfinance.logkmpanion.presentation.ui.allLogs.LogLevelFilter
 import com.idfinance.logkmpanion.presentation.ui.allLogs.LogSharer
 import com.idfinance.logkmpanion.presentation.ui.environment.DefaultEnvironmentComponent
 import com.idfinance.logkmpanion.presentation.ui.networkLogs.DefaultNetworkLogsComponent
@@ -28,7 +29,7 @@ import io.realm.kotlin.Realm
 import io.realm.kotlin.RealmConfiguration
 import kotlin.concurrent.Volatile
 
-private const val REALM_SCHEMA_VERSION = 1L
+private const val REALM_SCHEMA_VERSION = 2L
 
 internal object ServiceLocator {
 
@@ -57,12 +58,14 @@ internal object ServiceLocator {
         context: ComponentContext,
         logSharer: LogSharer,
         requestIdFilter: RequestIdFilter,
+        logLevelFilter: LogLevelFilter,
     ) = DefaultAllLogsComponent(
         context,
         getAllLogsFlowUseCase,
         clearLogsUseCase,
         logSharer,
         requestIdFilter,
+        logLevelFilter,
     )
 
     fun getEnvironmentComponent(context: ComponentContext) =
@@ -110,18 +113,16 @@ internal object ServiceLocator {
         )
     }
 
-    private val realm by lazy {
-        val config = RealmConfiguration.Builder(
-            schema = setOf(
-                Log::class,
-                NetworkRequest::class,
-                Request::class,
-                Response::class,
-                Session::class
-            )
-        )
-            .schemaVersion(REALM_SCHEMA_VERSION)
-            .build()
-        Realm.open(config)
-    }
+    private val realm by lazy { Realm.open(realmConfiguration().build()) }
 }
+
+internal fun realmConfiguration(): RealmConfiguration.Builder =
+    RealmConfiguration.Builder(
+        schema = setOf(
+            Log::class,
+            NetworkRequest::class,
+            Request::class,
+            Response::class,
+            Session::class
+        )
+    ).schemaVersion(REALM_SCHEMA_VERSION)
