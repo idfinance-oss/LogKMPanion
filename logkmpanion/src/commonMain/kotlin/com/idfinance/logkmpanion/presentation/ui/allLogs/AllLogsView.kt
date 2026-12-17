@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.idfinance.logkmpanion.data.model.Log
+import com.idfinance.logkmpanion.data.model.level
 import com.idfinance.logkmpanion.domain.LogType
 import com.idfinance.logkmpanion.domain.addToLogKMPanion
 import com.idfinance.logkmpanion.presentation.ui.RequestIdSearchField
@@ -51,6 +52,7 @@ import kotlin.time.Instant
 internal fun AllLogsView(component: AllLogsComponent) {
     val model by component.model.subscribeAsState()
     val requestIdQuery by component.requestIdQuery.collectAsState()
+    val minLevel by component.minLevel.collectAsState()
     val state = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(model.visibleLogs.size) {
@@ -58,7 +60,12 @@ internal fun AllLogsView(component: AllLogsComponent) {
     }
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = { RequestIdSearchField(requestIdQuery, component::filterByRequestId) },
+        topBar = {
+            Column {
+                RequestIdSearchField(requestIdQuery, component::filterByRequestId)
+                LogLevelSelector(minLevel, component::filterByMinLevel)
+            }
+        },
         floatingActionButton = { FloatingActionButtons(component, snackbarHostState) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -70,7 +77,7 @@ internal fun AllLogsView(component: AllLogsComponent) {
             itemsIndexed(model.visibleLogs) { index, it ->
                 Text(
                     getAttributedLog(it),
-                    color = if (it.isError) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                    color = if (it.level == LogType.ERROR) MaterialTheme.colorScheme.error else LocalContentColor.current,
                     fontSize = TextUnit(12F, TextUnitType.Sp),
                 )
                 if (index < model.visibleLogs.lastIndex) {
@@ -144,9 +151,8 @@ private fun getAttributedLog(log: Log): AnnotatedString {
     val time = Instant.fromEpochMilliseconds(log.time)
         .toLocalDateTime(TimeZone.currentSystemDefault()).time
     val formattedTime = "${time.hour}:${time.minute}:${time.second}"
-    val fullMessage = "[${log.tag}][$formattedTime] ${log.message}"
-    val builder = AnnotatedString.Builder(fullMessage)
-    val endTagIndex = fullMessage.indexOf(log.tag) + log.tag.length + 1
-    builder.addStyle(SpanStyle(MaterialTheme.colorScheme.primary), 0, endTagIndex)
+    val prefix = "${log.level.name} [${log.tag}]"
+    val builder = AnnotatedString.Builder("$prefix[$formattedTime] ${log.message}")
+    builder.addStyle(SpanStyle(MaterialTheme.colorScheme.primary), 0, prefix.length)
     return builder.toAnnotatedString()
 }

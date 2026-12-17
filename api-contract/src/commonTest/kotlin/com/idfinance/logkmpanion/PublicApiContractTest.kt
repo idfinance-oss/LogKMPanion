@@ -15,7 +15,7 @@ class PublicApiContractTest {
 
     @Test
     fun logTypeEntries_keepTheOrderOfTheFullLibrary() {
-        assertEquals(listOf("DEFAULT", "ERROR"), LogType.entries.map { it.name })
+        assertEquals(listOf("DEFAULT", "VERBOSE", "DEBUG", "INFO", "WARN", "ERROR"), LogType.entries.map { it.name })
     }
 
     @Test

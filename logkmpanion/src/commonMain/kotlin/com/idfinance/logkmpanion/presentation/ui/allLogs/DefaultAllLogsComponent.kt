@@ -29,6 +29,7 @@ internal class DefaultAllLogsComponent(
     private val clearLogsUseCase: ClearLogsUseCase,
     private val logSharer: LogSharer,
     private val requestIdFilter: RequestIdFilter,
+    private val logLevelFilter: LogLevelFilter,
 ) : AllLogsComponent,
     ComponentContext by context,
     CoroutineScope by context.disposableScope() {
@@ -36,16 +37,19 @@ internal class DefaultAllLogsComponent(
     private val _model = MutableValue(AllLogsComponent.Model())
     override val model: Value<AllLogsComponent.Model> = _model
     override val requestIdQuery: StateFlow<String> = requestIdFilter.query
+    override val minLevel: StateFlow<LogType> = logLevelFilter.minLevel
 
     init {
         val logsFlow = getAllLogsFlowUseCase()
         var logsFlowJob: Job? = null
         lifecycle.doOnStart {
             logsFlowJob = launch {
-                logsFlow.combine(requestIdFilter.query) { logs, query ->
+                combine(logsFlow, requestIdFilter.query, logLevelFilter.minLevel) { logs, query, minLevel ->
                     AllLogsComponent.Model(
                         logs = logs.list,
-                        visibleLogs = logs.list.filterByRequestId(query) { it.message },
+                        visibleLogs = logs.list
+                            .filterByMinLevel(minLevel)
+                            .filterByRequestId(query) { it.message },
                     )
                 }.flowOn(Dispatchers.Default)
                     .collectLatest { _model.value = it }
@@ -62,6 +66,10 @@ internal class DefaultAllLogsComponent(
 
     override fun filterByRequestId(query: String) {
         requestIdFilter.set(query)
+    }
+
+    override fun filterByMinLevel(minLevel: LogType) {
+        logLevelFilter.set(minLevel)
     }
 
     override fun shareFullLog() {
