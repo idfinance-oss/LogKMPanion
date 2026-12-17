@@ -3,6 +3,7 @@ package com.idfinance.logkmpanion.presentation.ui.networkLogs.details
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.idfinance.logkmpanion.data.model.shownId
 import com.idfinance.logkmpanion.domain.usecase.GetNetworkLogByIdFlowUseCase
 import com.idfinance.logkmpanion.presentation.extensions.disposableScope
 import kotlinx.coroutines.CoroutineScope
@@ -12,7 +13,8 @@ internal class DefaultNetworkLogDetailsComponent(
     id: String,
     context: ComponentContext,
     private val getNetworkLogByIdFlowUseCase: GetNetworkLogByIdFlowUseCase,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val onFilterByRequestId: (String) -> Unit,
 ) : NetworkLogDetailsComponent, CoroutineScope by context.disposableScope() {
 
     private val _model = MutableValue(NetworkLogDetailsComponent.Model())
@@ -24,6 +26,7 @@ internal class DefaultNetworkLogDetailsComponent(
                 .collect {
                     it.obj?.let {
                         _model.value = _model.value.copy(
+                            requestId = it.shownId,
                             method = it.request?.method ?: "-",
                             url = it.request?.url.orEmpty(),
                             statusCode = it.response?.statusCode,
@@ -51,5 +54,9 @@ internal class DefaultNetworkLogDetailsComponent(
 
     override fun onDismiss() {
         onDismiss.invoke()
+    }
+
+    override fun filterByRequestId() {
+        onFilterByRequestId(_model.value.requestId)
     }
 }

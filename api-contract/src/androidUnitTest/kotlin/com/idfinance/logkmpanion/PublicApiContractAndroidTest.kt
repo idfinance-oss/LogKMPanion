@@ -15,6 +15,8 @@ class PublicApiContractAndroidTest {
             .getMethod("logKMPanionNetworkPlugin", String::class.java)
         facade("com.idfinance.logkmpanion.data.network.DebugViewNetworkPluginKt")
             .getMethod("logKMPanionNetworkPlugin\$default", String::class.java, Int::class.javaPrimitiveType, Any::class.java)
+        facade("com.idfinance.logkmpanion.data.network.DebugViewNetworkPluginKt")
+            .getMethod("getLogKMPanionRequestIdKey")
         facade("com.idfinance.logkmpanion.presentation.component.LogKMPanionActivityKt")
             .getMethod("openLogKMPanion", Context::class.java)
     }

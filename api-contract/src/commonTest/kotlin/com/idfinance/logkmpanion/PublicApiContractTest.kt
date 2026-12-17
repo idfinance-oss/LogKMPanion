@@ -1,5 +1,6 @@
 package com.idfinance.logkmpanion
 
+import com.idfinance.logkmpanion.data.network.LogKMPanionRequestIdKey
 import com.idfinance.logkmpanion.data.network.logKMPanionNetworkPlugin
 import com.idfinance.logkmpanion.domain.LogType
 import com.idfinance.logkmpanion.domain.addToLogKMPanion
@@ -14,7 +15,12 @@ class PublicApiContractTest {
 
     @Test
     fun logTypeEntries_keepTheOrderOfTheFullLibrary() {
-        assertEquals(listOf("DEFAULT", "ERROR"), LogType.entries.map { it.name })
+        assertEquals(listOf("DEFAULT", "VERBOSE", "DEBUG", "INFO", "WARN", "ERROR"), LogType.entries.map { it.name })
+    }
+
+    @Test
+    fun requestIdKey_keepsTheNameOfTheFullLibrary() {
+        assertEquals("LogKMPanionRequestId", LogKMPanionRequestIdKey.name)
     }
 
     @Suppress("unused")

@@ -10,11 +10,16 @@ import com.idfinance.logkmpanion.domain.addToLogKMPanion
 import com.idfinance.logkmpanion.domain.usecase.ClearLogsUseCase
 import com.idfinance.logkmpanion.domain.usecase.GetAllLogsFlowUseCase
 import com.idfinance.logkmpanion.presentation.extensions.disposableScope
+import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
+import com.idfinance.logkmpanion.presentation.ui.filterByRequestId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -23,21 +28,31 @@ internal class DefaultAllLogsComponent(
     getAllLogsFlowUseCase: GetAllLogsFlowUseCase,
     private val clearLogsUseCase: ClearLogsUseCase,
     private val logSharer: LogSharer,
+    private val requestIdFilter: RequestIdFilter,
+    private val logLevelFilter: LogLevelFilter,
 ) : AllLogsComponent,
     ComponentContext by context,
     CoroutineScope by context.disposableScope() {
 
     private val _model = MutableValue(AllLogsComponent.Model())
     override val model: Value<AllLogsComponent.Model> = _model
+    override val requestIdQuery: StateFlow<String> = requestIdFilter.query
+    override val minLevel: StateFlow<LogType> = logLevelFilter.minLevel
 
     init {
         val logsFlow = getAllLogsFlowUseCase()
         var logsFlowJob: Job? = null
         lifecycle.doOnStart {
             logsFlowJob = launch {
-                logsFlow.collectLatest {
-                    _model.value = _model.value.copy(logs = it.list)
-                }
+                combine(logsFlow, requestIdFilter.query, logLevelFilter.minLevel) { logs, query, minLevel ->
+                    AllLogsComponent.Model(
+                        logs = logs.list,
+                        visibleLogs = logs.list
+                            .filterByMinLevel(minLevel)
+                            .filterByRequestId(query) { it.message },
+                    )
+                }.flowOn(Dispatchers.Default)
+                    .collectLatest { _model.value = it }
             }
         }
         lifecycle.doOnStop {
@@ -47,6 +62,14 @@ internal class DefaultAllLogsComponent(
 
     override fun clearLogs() {
         launch { clearLogsUseCase() }
+    }
+
+    override fun filterByRequestId(query: String) {
+        requestIdFilter.set(query)
+    }
+
+    override fun filterByMinLevel(minLevel: LogType) {
+        logLevelFilter.set(minLevel)
     }
 
     override fun shareFullLog() {

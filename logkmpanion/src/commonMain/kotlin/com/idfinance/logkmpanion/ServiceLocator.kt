@@ -17,7 +17,9 @@ import com.idfinance.logkmpanion.domain.usecase.SaveErrorUseCase
 import com.idfinance.logkmpanion.domain.usecase.SaveLogUseCase
 import com.idfinance.logkmpanion.domain.usecase.SaveRequestUseCase
 import com.idfinance.logkmpanion.domain.usecase.SaveResponseUseCase
+import com.idfinance.logkmpanion.presentation.ui.RequestIdFilter
 import com.idfinance.logkmpanion.presentation.ui.allLogs.DefaultAllLogsComponent
+import com.idfinance.logkmpanion.presentation.ui.allLogs.LogLevelFilter
 import com.idfinance.logkmpanion.presentation.ui.allLogs.LogSharer
 import com.idfinance.logkmpanion.presentation.ui.environment.DefaultEnvironmentComponent
 import com.idfinance.logkmpanion.presentation.ui.networkLogs.DefaultNetworkLogsComponent
@@ -26,6 +28,8 @@ import com.idfinance.logkmpanion.presentation.ui.root.DefaultRootComponent
 import io.realm.kotlin.Realm
 import io.realm.kotlin.RealmConfiguration
 import kotlin.concurrent.Volatile
+
+private const val REALM_SCHEMA_VERSION = 2L
 
 internal object ServiceLocator {
 
@@ -50,25 +54,43 @@ internal object ServiceLocator {
     fun getRootComponent(context: ComponentContext, logSharer: LogSharer, onClose: () -> Unit) =
         DefaultRootComponent(context, logSharer, onClose)
 
-    fun getAllLogsComponent(context: ComponentContext, logSharer: LogSharer) =
-        DefaultAllLogsComponent(
-            context,
-            getAllLogsFlowUseCase,
-            clearLogsUseCase,
-            logSharer,
-        )
+    fun getAllLogsComponent(
+        context: ComponentContext,
+        logSharer: LogSharer,
+        requestIdFilter: RequestIdFilter,
+        logLevelFilter: LogLevelFilter,
+    ) = DefaultAllLogsComponent(
+        context,
+        getAllLogsFlowUseCase,
+        clearLogsUseCase,
+        logSharer,
+        requestIdFilter,
+        logLevelFilter,
+    )
 
     fun getEnvironmentComponent(context: ComponentContext) =
         environmentProvider?.let { DefaultEnvironmentComponent(context, it) }
 
-    fun getNetworkLogsComponent(context: ComponentContext) =
-        DefaultNetworkLogsComponent(context, getNetworkLogsFlowUseCase, clearNetworkLogsUseCase)
+    fun getNetworkLogsComponent(context: ComponentContext, requestIdFilter: RequestIdFilter) =
+        DefaultNetworkLogsComponent(
+            context,
+            getNetworkLogsFlowUseCase,
+            clearNetworkLogsUseCase,
+            requestIdFilter,
+        )
 
     fun getNetworkLogDetailsComponent(
         id: String,
         context: ComponentContext,
-        onDismiss: () -> Unit
-    ) = DefaultNetworkLogDetailsComponent(id, context, getNetworkLogByIdFlowUseCase, onDismiss)
+        onDismiss: () -> Unit,
+        onFilterByRequestId: (String) -> Unit,
+    ) = DefaultNetworkLogDetailsComponent(
+        id,
+        context,
+        getNetworkLogByIdFlowUseCase,
+        onDismiss,
+        onFilterByRequestId,
+    )
 
     private val getAllLogsFlowUseCase: GetAllLogsFlowUseCase
         get() = GetAllLogsFlowUseCase(repository)
@@ -91,16 +113,16 @@ internal object ServiceLocator {
         )
     }
 
-    private val realm by lazy {
-        val config = RealmConfiguration.create(
-            schema = setOf(
-                Log::class,
-                NetworkRequest::class,
-                Request::class,
-                Response::class,
-                Session::class
-            )
-        )
-        Realm.open(config)
-    }
+    private val realm by lazy { Realm.open(realmConfiguration().build()) }
 }
+
+internal fun realmConfiguration(): RealmConfiguration.Builder =
+    RealmConfiguration.Builder(
+        schema = setOf(
+            Log::class,
+            NetworkRequest::class,
+            Request::class,
+            Response::class,
+            Session::class
+        )
+    ).schemaVersion(REALM_SCHEMA_VERSION)

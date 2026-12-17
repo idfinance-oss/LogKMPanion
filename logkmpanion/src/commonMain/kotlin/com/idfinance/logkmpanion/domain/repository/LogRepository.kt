@@ -16,7 +16,7 @@ internal interface LogRepository {
      */
     suspend fun saveLog(type: LogType, tag: String, message: String, time: Long)
 
-    suspend fun saveRequest(uuid: String, sessionId: String, params: Request)
+    suspend fun saveRequest(uuid: String, displayId: String, sessionId: String, params: Request)
 
     suspend fun saveResponse(uuid: String, duration: Long, params: Response)
 

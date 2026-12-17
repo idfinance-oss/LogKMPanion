@@ -2,6 +2,7 @@ package com.idfinance.logkmpanion.presentation.ui.allLogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,6 +23,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,8 +37,10 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.idfinance.logkmpanion.data.model.Log
+import com.idfinance.logkmpanion.data.model.level
 import com.idfinance.logkmpanion.domain.LogType
 import com.idfinance.logkmpanion.domain.addToLogKMPanion
+import com.idfinance.logkmpanion.presentation.ui.RequestIdSearchField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -47,23 +51,36 @@ import kotlin.time.Instant
 @Composable
 internal fun AllLogsView(component: AllLogsComponent) {
     val model by component.model.subscribeAsState()
+    val requestIdQuery by component.requestIdQuery.collectAsState()
+    val minLevel by component.minLevel.collectAsState()
     val state = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
-    LaunchedEffect(model.logs.size) {
-        state.animateScrollToItem(maxOf(model.logs.size - 1, 0))
+    LaunchedEffect(model.visibleLogs.size) {
+        state.animateScrollToItem(maxOf(model.visibleLogs.size - 1, 0))
     }
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            Column {
+                RequestIdSearchField(requestIdQuery, component::filterByRequestId)
+                LogLevelSelector(minLevel, component::filterByMinLevel)
+            }
+        },
         floatingActionButton = { FloatingActionButtons(component, snackbarHostState) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) {
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            itemsIndexed(model.logs) { index, it ->
+    ) { padding ->
+        LazyColumn(
+            state = state,
+            modifier = Modifier.padding(padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(model.visibleLogs) { index, it ->
                 Text(
                     getAttributedLog(it),
-                    color = if (it.isError) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                    color = if (it.level == LogType.ERROR) MaterialTheme.colorScheme.error else LocalContentColor.current,
                     fontSize = TextUnit(12F, TextUnitType.Sp),
                 )
-                if (index < model.logs.lastIndex) {
+                if (index < model.visibleLogs.lastIndex) {
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp,
@@ -134,9 +151,8 @@ private fun getAttributedLog(log: Log): AnnotatedString {
     val time = Instant.fromEpochMilliseconds(log.time)
         .toLocalDateTime(TimeZone.currentSystemDefault()).time
     val formattedTime = "${time.hour}:${time.minute}:${time.second}"
-    val fullMessage = "[${log.tag}][$formattedTime] ${log.message}"
-    val builder = AnnotatedString.Builder(fullMessage)
-    val endTagIndex = fullMessage.indexOf(log.tag) + log.tag.length + 1
-    builder.addStyle(SpanStyle(MaterialTheme.colorScheme.primary), 0, endTagIndex)
+    val prefix = "${log.level.name} [${log.tag}]"
+    val builder = AnnotatedString.Builder("$prefix[$formattedTime] ${log.message}")
+    builder.addStyle(SpanStyle(MaterialTheme.colorScheme.primary), 0, prefix.length)
     return builder.toAnnotatedString()
 }

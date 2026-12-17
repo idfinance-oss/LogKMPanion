@@ -31,6 +31,9 @@ implementation("io.github.idfinance-oss:logkmpanion:$version")
 fun addToLogKMPanion(type: LogType, tag: String, message: String)
 ```
 
+`type` is the level of the line: `VERBOSE`, `DEBUG`, `INFO`, `WARN` or `ERROR`. All logs shows it and
+can hide the lines below a chosen level. `DEFAULT` is deprecated and means `DEBUG`.
+
 3) To open log view:
 
 - In Android:
@@ -57,6 +60,39 @@ fun addToLogKMPanion(type: LogType, tag: String, message: String)
     ```Kotlin
     fun logKMPanionNetworkPlugin(sessionId: String = uuid4().toString()) //sessionId argument should be passed in case you have multiple http clients
     ```
+
+## Request ID
+
+Every network entry shows a request ID. Tap it, or type or paste it into the search field, to filter
+Network logs and All logs by it. All logs keeps the lines whose text contains the ID, so print it in
+your own logs to match them.
+
+The plugin generates a short ID unless the request already carries one under
+`LogKMPanionRequestIdKey`. The generated ID is set in the send pipeline, so plugins installed earlier
+(Ktor `Logging`, for one) run before it exists. To print the ID in your own logs, set it in `onRequest`
+of your own plugin and read it back when you log the call.
+
+The filter matches any part of the text, so use a random ID and not a counter: `1` would also match
+`10` and `21`.
+
+```Kotlin
+val requestIdPlugin = createClientPlugin("RequestId") {
+    onRequest { request, _ ->
+        request.attributes.put(LogKMPanionRequestIdKey, uuid4().toString().take(8))
+    }
+}
+
+HttpClient {
+    install(requestIdPlugin)
+    install(logKMPanionNetworkPlugin())
+}
+
+// in your own plugin, where the request is available
+val id = request.attributes.getOrNull(LogKMPanionRequestIdKey)
+```
+
+`logkmpanion-no-impl` declares the same key and never sets it, so in release builds a request
+carries an ID only if the app puts one.
 
 ## Environment switcher
 

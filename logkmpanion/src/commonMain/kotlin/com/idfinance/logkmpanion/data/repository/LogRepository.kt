@@ -20,9 +20,10 @@ internal class LogRepository(
         realm.write { copyToRealm(Log(tag, message, type, time)) }
     }
 
-    override suspend fun saveRequest(uuid: String, sessionId: String, params: Request) {
+    override suspend fun saveRequest(uuid: String, displayId: String, sessionId: String, params: Request) {
         val record = NetworkRequest().apply {
             _id = uuid
+            this.displayId = displayId
             this.sessionId = sessionId
             request = params
         }
