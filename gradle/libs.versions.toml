@@ -13,6 +13,7 @@ ktor = "3.3.2"
 uuid = "0.8.4"
 jetbrains-compose = "1.9.0"
 maven-publish = "0.30.0"
+napier = "2.7.1"
 
 [libraries]
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
@@ -30,6 +31,7 @@ material3 = { group = "androidx.compose.material3", name = "material3" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktorClientHttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 uuid = { module = "com.benasher44:uuid", version.ref = "uuid" }
+napier = { module = "io.github.aakira:napier", version.ref = "napier" }
 
 [plugins]
 com-android-library = { id = "com.android.library", version.ref = "agp" }

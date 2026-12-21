@@ -22,6 +22,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.ktor.client.core)
+            api(libs.napier)
         }
         commonTest {
             kotlin.srcDir(rootProject.file("api-contract/src/commonTest/kotlin"))

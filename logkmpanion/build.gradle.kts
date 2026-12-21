@@ -34,6 +34,7 @@ kotlin {
             implementation(libs.datetime)
             implementation(libs.ktor.client.core)
             implementation(libs.uuid)
+            api(libs.napier)
         }
         androidMain.dependencies {
             implementation(libs.activity.compose)

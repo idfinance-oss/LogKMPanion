@@ -2,10 +2,12 @@ package com.idfinance.logkmpanion
 
 import com.idfinance.logkmpanion.data.network.LogKMPanionRequestIdKey
 import com.idfinance.logkmpanion.data.network.logKMPanionNetworkPlugin
+import com.idfinance.logkmpanion.domain.LogKMPanionAntilog
 import com.idfinance.logkmpanion.domain.LogType
 import com.idfinance.logkmpanion.domain.addToLogKMPanion
 import com.idfinance.logkmpanion.domain.environment.DebugEnvironment
 import com.idfinance.logkmpanion.domain.environment.EnvironmentProvider
+import io.github.aakira.napier.Antilog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlin.test.Test
@@ -26,6 +28,7 @@ class PublicApiContractTest {
     @Suppress("unused")
     private suspend fun callEveryCommonApi(provider: EnvironmentProvider): Flow<DebugEnvironment> {
         addToLogKMPanion(type = LogType.ERROR, tag = "tag", message = "message")
+        val antilog: Antilog = LogKMPanionAntilog()
         logKMPanionNetworkPlugin(sessionId = "session")
         logKMPanionNetworkPlugin()
         LogKMPanion.setEnvironmentProvider(provider = ContractEnvironmentProvider())

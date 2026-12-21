@@ -34,6 +34,13 @@ fun addToLogKMPanion(type: LogType, tag: String, message: String)
 `type` is the level of the line: `VERBOSE`, `DEBUG`, `INFO`, `WARN` or `ERROR`. All logs shows it and
 can hide the lines below a chosen level. `DEFAULT` is deprecated and means `DEBUG`.
 
+   With [Napier](https://github.com/AAkira/Napier), install the bundled antilog instead: every line goes to
+   `addToLogKMPanion` at its Napier level (`ASSERT` is `ERROR`), the throwable appended to the message.
+
+   ```Kotlin
+   Napier.base(LogKMPanionAntilog())
+   ```
+
 3) To open log view:
 
 - In Android:
